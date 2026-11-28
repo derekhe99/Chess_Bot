@@ -254,7 +254,8 @@ and always runs last. A renumbering in running order was considered and not done
 | 1 | ~~**Step 14b CNN SFT + Step 18 CNN RL, one overnight chain**~~ — done Nov 27; both gates met | one L4 pod | merge into `main` | ~24 h |
 | 2 | **GPU utilization of the headline rows** (Step 11 support, Derek Nov 27): `eval/gpu_util.py` | one L4 pod, restarted | one line per row in Sec 4.0 | ~30 min, ~$0.30 |
 | 3 | **Step 19: CNN RL from CNN SFT with parallel self-play** (Derek Nov 27): benchmark (gate: ≥ 3× positions/hour) → RL to 19.3 GPU-h → panel evals ± search | one L4 pod (6 vCPU) | Step 19 gate | ~21 h, ~$13 (top-up needed) |
-| 3b | **Second pod (Derek Nov 28), in parallel with Step 19:** CNN RL at self-play LLM's RL compute (Step 18 checkpoint nearest 10.33 GPU-h, ± search; notebook 14) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
+| 3b | **Second pod (Derek Nov 28), in parallel with Step 19:** Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
+| 3c | **After Step 19's evals (~9 pm Nov 28):** Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -834,10 +835,14 @@ of positions (each sampled ~2× per round, kept 3 rounds) while its raw play got
 687): consistent with fitting a small dataset, not proof (no held-out loss). Its value head
 barely predicted self-play results, so its search leaned on the priors. The CNN's flat move
 loss is the AlphaZero pattern: the targets keep moving as search improves.
-**Equal-RL-compute point (Derek, Nov 28):** Step 18's kept checkpoint nearest **10.33 GPU-h**
-(≈ r75–80), rated on the panel with and without search, vs. self-play LLM 687 / 814: the two
-networks at equal RL compute from one SFT pass. Notebook 14, on a second L4 pod (own repo
-clone, same volume), finished before Step 19's evals write `results.csv` (~7 pm Nov 28).
+**Equal-RL-compute point (Derek, Nov 28):** the question is how each network did with the same
+incremental GPU-h after SFT pass 1 (10.33, the self-play LLM's RL budget). **Primary: Step 19's
+kept checkpoint nearest 10.33 GPU-h** (5 cores, ≈ r315), rated on the panel with and without
+search, vs. self-play LLM 687 / 814 (notebook 14, `RUN` default). Run on the second pod after
+Step 19's evals have written `results.csv` (from ~9 pm Nov 28). Secondary: Step 18's checkpoint
+at the same compute (1 core, ≈ r75–80), rated on the second pod Nov 28 if that run finished.
+A complementary view in GPU-h *utilized*: Step 19's whole run (~9.2 utilized of 19.3) vs. the
+self-play LLM's RL (utilization pending).
 
 ### Step 19 — CNN RL from CNN SFT with parallel self-play (added Nov 27, Derek)
 

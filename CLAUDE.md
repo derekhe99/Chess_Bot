@@ -163,6 +163,8 @@ Rules:
     pod (Derek): notebook 14 rates Step 18's checkpoint nearest 10.33 GPU-h (= self-play LLM's
     RL compute) +/- search, then notebook 12 with `ARMS=sft500,selfplay_llm` (GPU utilization).
     Logs: self-play LLM trained on 24,937 positions in 4 rounds vs. CNN RL 2,323,726 in 136.
+    Derek (Nov 28): the equal-RL-compute point uses Step 19 (5 cores), checkpoint nearest 10.33
+    GPU-h (notebook 14 `RUN` default), rated after Step 19's evals (~9 pm); Step 18's is secondary.
 
 ## How code runs (one source of truth per thing)
 
