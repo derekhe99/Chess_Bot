@@ -159,6 +159,10 @@ Rules:
     processes (`selfplay_workers`, `search/parallel_selfplay.py`), from-SFT arm only, current
     L4 pod, no other speedups. Benchmark gate (>= 3x positions/hour) -> 19.3 GPU-h -> panel
     evals. Branch `step-19-parallel-selfplay`, notebook 13.
+  - Nov 28: Step 19 benchmark gate passed (3.85x at 5 workers; ~585 rounds expected). Second
+    pod (Derek): notebook 14 rates Step 18's checkpoint nearest 10.33 GPU-h (= self-play LLM's
+    RL compute) +/- search, then notebook 12 with `ARMS=sft500,selfplay_llm` (GPU utilization).
+    Logs: self-play LLM trained on 24,937 positions in 4 rounds vs. CNN RL 2,323,726 in 136.
 
 ## How code runs (one source of truth per thing)
 

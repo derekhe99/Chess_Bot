@@ -254,6 +254,7 @@ and always runs last. A renumbering in running order was considered and not done
 | 1 | ~~**Step 14b CNN SFT + Step 18 CNN RL, one overnight chain**~~ — done Nov 27; both gates met | one L4 pod | merge into `main` | ~24 h |
 | 2 | **GPU utilization of the headline rows** (Step 11 support, Derek Nov 27): `eval/gpu_util.py` | one L4 pod, restarted | one line per row in Sec 4.0 | ~30 min, ~$0.30 |
 | 3 | **Step 19: CNN RL from CNN SFT with parallel self-play** (Derek Nov 27): benchmark (gate: ≥ 3× positions/hour) → RL to 19.3 GPU-h → panel evals ± search | one L4 pod (6 vCPU) | Step 19 gate | ~21 h, ~$13 (top-up needed) |
+| 3b | **Second pod (Derek Nov 28), in parallel with Step 19:** CNN RL at self-play LLM's RL compute (Step 18 checkpoint nearest 10.33 GPU-h, ± search; notebook 14) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -813,6 +814,31 @@ core at 100% (Python MCTS, `search/mcts.py`): the GPU-h bought mostly CPU time, 
 lower bound on what AlphaZero's recipe gets from 19 GPU-h. Utilization per headline row:
 Step 11 support item; parallel self-play: Sec 5 item 13.
 
+**CNN RL vs. self-play LLM: the same loop at very different scale (logs, Nov 28).** Both start
+after one SFT pass and run the same AlphaZero loop, but the LLM's SFT took 9.25 of its 19.58
+GPU-h, so its RL got **10.33 GPU-h** vs. the CNN's **19.33**, and each LLM call is ~850× the
+network:
+
+| | self-play LLM (Step 17) | CNN RL from SFT (Step 18) | ratio |
+|---|---|---|---|
+| RL GPU-h | 10.33 | 19.33 | 1.9× |
+| rounds | 4 | 136 | 34× |
+| games | 256 | 17,408 | 68× |
+| positions trained on | 24,937 | 2,323,726 | 93× |
+| search per move in training | 16 sims | 50 sims | |
+| value loss (start → end) | 0.637 → 0.618 (≈ ln 2 = 0.693: near coin-flip) | 0.592 → 0.529 | |
+| move loss on its targets (start → end) | 2.41 → 2.26, falling every round | 2.42 → 2.42, flat | |
+
+Reading: the LLM's loop was ~35× shorter in cycles. Its move loss fell steadily on a small set
+of positions (each sampled ~2× per round, kept 3 rounds) while its raw play got worse (735 →
+687): consistent with fitting a small dataset, not proof (no held-out loss). Its value head
+barely predicted self-play results, so its search leaned on the priors. The CNN's flat move
+loss is the AlphaZero pattern: the targets keep moving as search improves.
+**Equal-RL-compute point (Derek, Nov 28):** Step 18's kept checkpoint nearest **10.33 GPU-h**
+(≈ r75–80), rated on the panel with and without search, vs. self-play LLM 687 / 814: the two
+networks at equal RL compute from one SFT pass. Notebook 14, on a second L4 pod (own repo
+clone, same volume), finished before Step 19's evals write `results.csv` (~7 pm Nov 28).
+
 ### Step 19 — CNN RL from CNN SFT with parallel self-play (added Nov 27, Derek)
 
 *Serves:* goal 3, the power of RL: is Step 18's positive result substantive once AlphaZero's
@@ -843,6 +869,15 @@ self-play isn't CPU-starved? *Branch:* `step-19-parallel-selfplay` (cut from
 - **Readout:** vs. Step 18 r136 (698 / 859): what did ~4× the self-play buy at the same GPU-h?
   vs. its start, CNN SFT pass 1 (662 / 783), and vs. pass 2 (742 / 890).
 - **Cost:** ~$11.40 for the run + ~$1 benchmark and evals; needs a top-up.
+- **Started Nov 27, 11:10 pm:** benchmark gate passed, **3.85×** positions per hour at 5
+  workers (1 / 3 / 5 workers: 140,648 / 365,756 / 541,997 per hour; GPU utilization 1.8% /
+  17.8% / 47.9%, the last inflated by more, smaller calls from 5 processes). ~585 rounds
+  expected (Step 18: 136).
+- **Readout (Derek, Nov 28):** no success gate; report the result. Hoped for: beats pass 1 and
+  pass 2. Significance as elsewhere (difference over the combined standard error; at 120
+  games per row, beating pass 2 needs ≈ 788 without search / ≈ 952 with). Not now: more panel
+  games, mid-run checkpoint ratings. Later, if wanted: a direct 100-game match vs. pass 2 with
+  search (the most powerful test of "RL beats more SFT").
 
 *Gate:* benchmark ≥ 3×; trained to ≈ 19.3 total GPU-h; the final checkpoint rated on the panel
 with and without search.
@@ -888,6 +923,11 @@ with and without search.
   - *Code:* `eval/gpu_util.py` (`split`: logs only, CPU; `measure`: GPU replay; `combine`),
     run from a notebook cell on a restarted L4 pod (~30 min, ~$0.30). *Output:* one line per
     row in Sec 4.0 (no new results file).
+  - *Status (Nov 28):* measured AlphaZero from scratch **3.4%**, CNN RL from SFT (1 process)
+    **4.4%**, and Step 19's benchmark round at 5 processes 47.9%. Pending: LLM SFT 500k and
+    self-play LLM (the first try failed: an arm's memory wasn't freed after an error; fixed),
+    re-run with `ARMS=sft500,selfplay_llm` on the second pod after notebook 14. LLM RL run 4
+    dropped (Derek, Nov 28: not part of the comparison).
 
 ### The project's goals (Derek, Nov 26) and the research questions behind them
 
