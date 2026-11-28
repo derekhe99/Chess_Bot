@@ -298,7 +298,10 @@ def measure_sft(row: Row, root, sampler: GpuSampler, *, steps: int = 60, seed: i
         board = chess.Board()
         for mv in random_opening(rng, rng.randint(4, 60)):
             board.push_uci(mv)
-        ex = policy.training_example(board, rng.choice([m.uci() for m in board.legal_moves]))
+        moves = [m.uci() for m in board.legal_moves]
+        if not moves:                  # the random line ended in mate or stalemate: draw another
+            continue
+        ex = policy.training_example(board, rng.choice(moves))
         ex["label_value"] = rng.random()
         examples.append(ex)
     _, up = timed(sampler, lambda: update(policy, examples, cfg, optimizer, scaler, rng))
