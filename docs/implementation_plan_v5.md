@@ -259,7 +259,7 @@ and always runs last. A renumbering in running order was considered and not done
 | 3 | ~~**Step 19: CNN RL from CNN SFT with parallel self-play**~~ — done Nov 28, gate met (Derek Nov 27): benchmark (gate: ≥ 3× positions/hour) → RL to 19.3 GPU-h → panel evals ± search | one L4 pod (6 vCPU) | Step 19 gate | ~21 h, ~$13 (top-up needed) |
 | 3b | ~~**Second pod (Derek Nov 28)**~~ — done Nov 28 (Step 18 r75 rated; self-play LLM utilization measured; LLM SFT utilization failed twice, now credibly assumed ~97%): Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
 | 3c | ~~**After Step 19's evals**~~ — done Nov 28 (r315 rated): Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
-| 3d | **Step 14c: CNN SFT to 6 passes, rate passes 4 and 6 ± search** (Derek Nov 28): is the RL plateau the network or the RL? | one L4 pod | Step 14c gate | < 1 h, ~$0.60 |
+| 3d | ~~**Step 14c: CNN SFT to 6 passes, rate passes 4 and 6 ± search**~~ — done Nov 29, gate met (Derek Nov 28): is the RL plateau the network or the RL? | one L4 pod | Step 14c gate | < 1 h, ~$0.60 |
 | 3e | **Step 20: CNN RL from CNN SFT pass 6, 8 GPU-h, 5 workers** (Derek Nov 29): does RL do better from a better base? | one L4 pod | Step 20 gate | ~8.5 h, ~$5.50 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
@@ -630,10 +630,27 @@ one band (~700–730 without search / ~860–890 with; Steps 18, 19), about CNN 
 
 *Gate:* passes 4 and 6 rated on the panel with and without search.
 
+*Done (Nov 29): gate met.* Run `cnn_b6c64_n500000_e6_s0`, 6 passes, 0.025 GPU-h; passes 1–2
+reproduce Step 14b's validation numbers exactly. On the panel (120 games each):
+
+| CNN SFT (6 × 64) | val move loss | top-1 | no search | with search (50 sims) | search gain |
+|---|---|---|---|---|---|
+| pass 1 | 2.321 | 28.5% | 662 | 783 | +121 |
+| pass 2 | 2.207 | 28.9% | 742 | 890 | +148 |
+| pass 4 | 2.143 | 32.0% | **802** [764, 838] | **1023** [959, 1092] | +221 |
+| pass 6 | 2.085 | 33.7% | **846** [802, 899] | **1070** [999, 1156] | +224 |
+| CNN RL plateau (Steps 18, 19) | | | ~700–730 | ~860–890 | |
+
+Readout: validation loss still falling at pass 6 (no overfitting) and play keeps improving, ~+100
+/ +180 past pass 2 and ~+120 / +190 past every CNN RL checkpoint. **The plateau is the RL
+procedure, not the network's capacity** (caveat: RL also leans on the value head; this argues
+against capacity, not proves it). Search adds more as the network improves (+121 → +224).
+Ratings above ~1000 sit near the top of the panel (sf_1320), so their CIs are wide.
+
 ### Step 20 — CNN RL from a stronger start: CNN SFT pass 6 (added Nov 29, Derek)
 
 *Serves:* goal 3 (power of RL). Step 14c showed the 6 × 64 network keeps improving with SFT
-(pass 4: 802 / 1023; pass 6: 846 / …), well past the CNN RL plateau from pass 1 (~700–730 /
+(pass 4: 802 / 1023; pass 6: 846 / 1070), well past the CNN RL plateau from pass 1 (~700–730 /
 ~860–890). Question: **does RL do better from a better base model?** (As with LLMs: RL on a weak
 pretrained model goes nowhere.) *Branch:* `step-20-cnn-rl-from-p6`, cut from
 `step-14c-cnn-sft-passes`.
@@ -645,7 +662,7 @@ pretrained model goes nowhere.) *Branch:* `step-20-cnn-rl-from-p6`, cut from
   At Step 19's pace that's ~250 rounds, ~4M positions.
 - **Evals:** the checkpoints nearest **+2 and +4 GPU-h without search** (cheap: the shape of the
   curve), and the **final (+8) with and without search**, all on the full panel.
-- **Readout:** vs. its start, pass 6 (846 without search; with-search rating pending). Two
+- **Readout:** vs. its start, pass 6 (846 / 1070). Two
   outcomes, both informative: (a) it climbs above pass 6, so RL adds to a strong base; (b) it
   falls toward the earlier plateau (~700–730), which would mean this RL recipe (50-sim search as
   teacher, self-play value targets) pulls a network toward its own fixed level rather than
@@ -1019,8 +1036,9 @@ which also validates the replay method (Step 11 support).
    +120–130 at every checkpoint (Steps 15, 17); AlphaZero CNN: +67. CNN SFT: +121 / +148
    (passes 1 / 2); CNN RL from SFT: +161 (Steps 14b, 18).*
 2. **Power of SFT:** imitation of Stockfish's labels, and how it scales with data (Q2). *LLM:
-   669 (50k) → 735 → 775 (500k, 1 and 2 passes). CNN (500k): 662 → 742 without search, 783 →
-   890 with (passes 1 and 2), at 0.003–0.008 GPU-h (Step 14b).*
+   669 (50k) → 735 → 775 (500k, 1 and 2 passes). CNN (500k): 662 → 742 → 802 → 846 without
+   search, 783 → 890 → 1023 → 1070 with (passes 1, 2, 4, 6), at 0.003–0.025 GPU-h (Steps 14b,
+   14c).*
 3. **Power of RL:** does learning from game results improve on an SFT start, at equal
    compute (Q4)? *LLM: no (plain RL flat; self-play with search lost to more SFT, Step 17).
    CNN: yes vs. its start (+47 to +69 / +80 to +103), climbing early and then plateauing at

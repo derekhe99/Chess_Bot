@@ -172,8 +172,9 @@ Rules:
   - Nov 28 (Derek): Step 14c = CNN SFT to 6 passes, rate passes 4 and 6 +/- search (notebook 15):
     does SFT climb past the CNN RL plateau (network vs. RL as the limit)? Branch
     `step-14c-cnn-sft-passes`.
-  - Nov 29: Step 14c ratings so far: pass 4 802 / 1023, pass 6 846 / (running) -- SFT climbs well
-    past the CNN RL plateau, so the plateau is the RL, not the network. Step 20 (Derek): CNN RL
+  - Nov 29: Step 14c done, gate met: pass 4 802 / 1023, pass 6 846 / 1070 (val loss still falling;
+    passes 1-2 reproduce 14b) -- SFT climbs well past the CNN RL plateau, so the plateau is the RL,
+    not the network. Step 20 launched 1 pm Nov 29. Step 20 (Derek): CNN RL
     from pass 6, 8 GPU-h of RL, 5 workers, Step 19 settings; evals at +2/+4 (no search) and final
     (+/- search). Notebook 16, branch `step-20-cnn-rl-from-p6`.
 
