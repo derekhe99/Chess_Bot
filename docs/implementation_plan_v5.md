@@ -260,6 +260,7 @@ and always runs last. A renumbering in running order was considered and not done
 | 3b | ~~**Second pod (Derek Nov 28)**~~ — done Nov 28 (Step 18 r75 rated; self-play LLM utilization measured; LLM SFT utilization failed twice, now credibly assumed ~97%): Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
 | 3c | ~~**After Step 19's evals**~~ — done Nov 28 (r315 rated): Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
 | 3d | **Step 14c: CNN SFT to 6 passes, rate passes 4 and 6 ± search** (Derek Nov 28): is the RL plateau the network or the RL? | one L4 pod | Step 14c gate | < 1 h, ~$0.60 |
+| 3e | **Step 20: CNN RL from CNN SFT pass 6, 8 GPU-h, 5 workers** (Derek Nov 29): does RL do better from a better base? | one L4 pod | Step 20 gate | ~8.5 h, ~$5.50 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -628,6 +629,32 @@ one band (~700–730 without search / ~860–890 with; Steps 18, 19), about CNN 
 - **Code:** notebook 15 (train, then rate). **Cost:** < 1 h of L4, ~$0.50–0.60 (needs a top-up).
 
 *Gate:* passes 4 and 6 rated on the panel with and without search.
+
+### Step 20 — CNN RL from a stronger start: CNN SFT pass 6 (added Nov 29, Derek)
+
+*Serves:* goal 3 (power of RL). Step 14c showed the 6 × 64 network keeps improving with SFT
+(pass 4: 802 / 1023; pass 6: 846 / …), well past the CNN RL plateau from pass 1 (~700–730 /
+~860–890). Question: **does RL do better from a better base model?** (As with LLMs: RL on a weak
+pretrained model goes nowhere.) *Branch:* `step-20-cnn-rl-from-p6`, cut from
+`step-14c-cnn-sft-passes`.
+
+- **Recipe:** Step 19's exactly (AlphaZero settings unchanged: 128 games/round, 50 sims, buffer,
+  lr 1e-3, sampling; self-play on **5 worker processes**), started from **CNN SFT pass 6**
+  (run `cnn_b6c64_n500000_e6_s0`, `checkpoints/pass_0006`). Run `az_b6c64_s0_cnnsft_p6_par5`.
+- **Budget (Derek, Nov 29): 8 GPU-h of RL** on top of pass 6's SFT hours (cap = SFT hours + 8).
+  At Step 19's pace that's ~250 rounds, ~4M positions.
+- **Evals:** the checkpoints nearest **+2 and +4 GPU-h without search** (cheap: the shape of the
+  curve), and the **final (+8) with and without search**, all on the full panel.
+- **Readout:** vs. its start, pass 6 (846 without search; with-search rating pending). Two
+  outcomes, both informative: (a) it climbs above pass 6, so RL adds to a strong base; (b) it
+  falls toward the earlier plateau (~700–730), which would mean this RL recipe (50-sim search as
+  teacher, self-play value targets) pulls a network toward its own fixed level rather than
+  improving on what it starts with, as the self-play LLM drifted down (735 → 687).
+- **Code:** notebook 16 (`START_PASS`, `RL_GPU_H`, `EVAL_AT` settings). **Cost:** ~8.5 h of L4,
+  ~$5–5.50 (needs a top-up).
+
+*Gate:* trained to pass 6's hours + 8 GPU-h; +2 and +4 rated without search, final rated with
+and without search.
 
 ### Step 15 — Search at play time on the imitation networks
 
