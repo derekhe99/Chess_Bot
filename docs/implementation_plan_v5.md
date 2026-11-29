@@ -259,6 +259,7 @@ and always runs last. A renumbering in running order was considered and not done
 | 3 | ~~**Step 19: CNN RL from CNN SFT with parallel self-play**~~ — done Nov 28, gate met (Derek Nov 27): benchmark (gate: ≥ 3× positions/hour) → RL to 19.3 GPU-h → panel evals ± search | one L4 pod (6 vCPU) | Step 19 gate | ~21 h, ~$13 (top-up needed) |
 | 3b | ~~**Second pod (Derek Nov 28)**~~ — done Nov 28 (Step 18 r75 rated; self-play LLM utilization measured; LLM SFT utilization failed twice, now credibly assumed ~97%): Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
 | 3c | ~~**After Step 19's evals**~~ — done Nov 28 (r315 rated): Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
+| 3d | **Step 14c: CNN SFT to 6 passes, rate passes 4 and 6 ± search** (Derek Nov 28): is the RL plateau the network or the RL? | one L4 pod | Step 14c gate | < 1 h, ~$0.60 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -607,6 +608,26 @@ side. *Branch:* `step-14-sft-scale`.
 
 *Gate (revised Nov 26):* LLM SFT rated at 500k (met); CNN SFT pass 1 and pass 2 rated on the
 panel, each with and without search.
+
+### Step 14c — CNN SFT, more passes: is the RL plateau the network or the RL? (added Nov 28, Derek)
+
+*Serves:* goal 3 (power of RL), as a diagnostic. Every CNN RL checkpoint from SFT pass 1 sits in
+one band (~700–730 without search / ~860–890 with; Steps 18, 19), about CNN SFT pass 2's level
+(742 / 890), and ~4× the self-play didn't move it. *Branch:* `step-14c-cnn-sft-passes`.
+
+- **Test:** the same CNN SFT (Step 14b recipe: 500k set, batch 256, Adam 1e-3 constant, same
+  validation split), trained to **6 passes** instead of 2 (run `cnn_b6c64_n500000_e6_s0`; a new
+  folder because the pass count is in the name; passes 1–2 retrain, a free reproducibility check).
+  Training costs minutes (encoding) plus seconds per pass.
+- **Ratings:** passes **4 and 6**, each with and without search (50 sims), on the full panel
+  (Derek, Nov 28). Validation move loss per pass is logged (overfitting check).
+- **Readout:** if SFT climbs clearly past ~742 / 890, the 6 × 64 network can play stronger, so the
+  plateau comes from the RL procedure (its 50-sim search as a teacher, value targets, settings).
+  If SFT flattens near pass 2's level too, the cap is likely the network's capacity. Caveat: RL
+  also leans on the value head for search, so "SFT climbs" argues against capacity, not proves it.
+- **Code:** notebook 15 (train, then rate). **Cost:** < 1 h of L4, ~$0.50–0.60 (needs a top-up).
+
+*Gate:* passes 4 and 6 rated on the panel with and without search.
 
 ### Step 15 — Search at play time on the imitation networks
 

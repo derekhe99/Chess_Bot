@@ -169,6 +169,9 @@ Rules:
     (10.29 GPU-h) 716 / 863; Step 18 r75 (10.17) 731 / 886. CNN RL plateaus near pass 2 (742 /
     890); 4x self-play didn't move it. Live GPU log 47.5% (benchmark 47.9%). LLM SFT utilization
     credibly assumed ~97%. Next: merge `step-19-parallel-selfplay` into `main`; Step 11.
+  - Nov 28 (Derek): Step 14c = CNN SFT to 6 passes, rate passes 4 and 6 +/- search (notebook 15):
+    does SFT climb past the CNN RL plateau (network vs. RL as the limit)? Branch
+    `step-14c-cnn-sft-passes`.
 
 ## How code runs (one source of truth per thing)
 
