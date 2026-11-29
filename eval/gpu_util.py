@@ -279,7 +279,6 @@ def measure_sft(row: Row, root, sampler: GpuSampler, *, steps: int = 60, seed: i
     Uses train/llm_mcts.update (the same SFT loss: train/sft.py's collate + batch_losses) on random positions with a
     random legal move as the label: the compute per step depends on prompt length and batch, not on the labels.
     """
-    from eval.match import random_opening
     from model.llm_policy import LLMPolicy, PolicyConfig
     from train.llm_mcts import MCTSTrainConfig, update
     from train.sft import TrainConfig, _load_adapters
@@ -295,11 +294,14 @@ def measure_sft(row: Row, root, sampler: GpuSampler, *, steps: int = 60, seed: i
     rng = random.Random(seed)
     examples = []
     while len(examples) < steps * cfg.batch_size:
-        board = chess.Board()
-        for mv in random_opening(rng, rng.randint(4, 60)):
-            board.push_uci(mv)
+        board = chess.Board()          # a random walk of 4-60 plies; one that ends the game early is redrawn
+        for _ in range(rng.randint(4, 60)):
+            legal = list(board.legal_moves)
+            if not legal:
+                break
+            board.push(rng.choice(legal))
         moves = [m.uci() for m in board.legal_moves]
-        if not moves:                  # the random line ended in mate or stalemate: draw another
+        if not moves:
             continue
         ex = policy.training_example(board, rng.choice(moves))
         ex["label_value"] = rng.random()

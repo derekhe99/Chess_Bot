@@ -246,6 +246,9 @@ and always runs last. A renumbering in running order was considered and not done
 | **CNN SFT 500k, pass 2** (Step 14b) | 0.008 | 742 [705, 779] | **890** [846, 938] (50 sims) |
 | **CNN RL from CNN SFT pass 1, r136** (Step 18) | 19.33 | 698 [673, 727] | **859** [822, 904] (50 sims) |
 | **CNN SFT 500k, pass 1** (Step 14b) | 0.003 | 662 [633, 691] | 783 [742, 822] (50 sims) |
+| **CNN RL from CNN SFT pass 1, 5 cores, r598** (Step 19) | 19.32 | 709 [687, 731] | 868 [830, 913] (50 sims) |
+| **CNN RL from CNN SFT pass 1, 5 cores, r315** (Step 19 at 10.29) | 10.29 | 716 [691, 742] | 863 [830, 904] (50 sims) |
+| **CNN RL from CNN SFT pass 1, 1 core, r75** (Step 18 at 10.17) | 10.17 | 731 [702, 760] | 886 [838, 943] (50 sims) |
 
 **Order from here** (supersedes the order above and the Nov 1 table):
 
@@ -253,9 +256,9 @@ and always runs last. A renumbering in running order was considered and not done
 |---|---|---|---|---|
 | 1 | ~~**Step 14b CNN SFT + Step 18 CNN RL, one overnight chain**~~ — done Nov 27; both gates met | one L4 pod | merge into `main` | ~24 h |
 | 2 | **GPU utilization of the headline rows** (Step 11 support, Derek Nov 27): `eval/gpu_util.py` | one L4 pod, restarted | one line per row in Sec 4.0 | ~30 min, ~$0.30 |
-| 3 | **Step 19: CNN RL from CNN SFT with parallel self-play** (Derek Nov 27): benchmark (gate: ≥ 3× positions/hour) → RL to 19.3 GPU-h → panel evals ± search | one L4 pod (6 vCPU) | Step 19 gate | ~21 h, ~$13 (top-up needed) |
-| 3b | **Second pod (Derek Nov 28), in parallel with Step 19:** Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
-| 3c | **After Step 19's evals (~9 pm Nov 28):** Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
+| 3 | ~~**Step 19: CNN RL from CNN SFT with parallel self-play**~~ — done Nov 28, gate met (Derek Nov 27): benchmark (gate: ≥ 3× positions/hour) → RL to 19.3 GPU-h → panel evals ± search | one L4 pod (6 vCPU) | Step 19 gate | ~21 h, ~$13 (top-up needed) |
+| 3b | ~~**Second pod (Derek Nov 28)**~~ — done Nov 28 (Step 18 r75 rated; self-play LLM utilization measured; LLM SFT utilization failed twice, now credibly assumed ~97%): Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
+| 3c | ~~**After Step 19's evals**~~ — done Nov 28 (r315 rated): Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -843,6 +846,11 @@ Step 19's evals have written `results.csv` (from ~9 pm Nov 28). Secondary: Step 
 at the same compute (1 core, ≈ r75–80), rated on the second pod Nov 28 if that run finished.
 A complementary view in GPU-h *utilized*: Step 19's whole run (~9.2 utilized of 19.3) vs. the
 self-play LLM's RL (utilization pending).
+*Results (Nov 28):* Step 18 r75 (10.17 GPU-h) **731 / 886**; Step 19 r315 (10.29 GPU-h, 5 cores)
+**716 / 863**; vs. self-play LLM 687 / 814. Gains over the SFT pass 1 start at equal RL compute:
+CNN +69 / +103 (1 core) and +54 / +80 (5 cores) vs. LLM −48 / ~0 (its with-search start, 818, is
+rated on 3 of 6 opponents only). GPU-h utilized: LLM ~10.2 (99%), CNN 1 core ~0.4 (~3.5%), 5 cores
+~4.9 (~48%).
 
 ### Step 19 — CNN RL from CNN SFT with parallel self-play (added Nov 27, Derek)
 
@@ -887,6 +895,27 @@ self-play isn't CPU-starved? *Branch:* `step-19-parallel-selfplay` (cut from
 *Gate:* benchmark ≥ 3×; trained to ≈ 19.3 total GPU-h; the final checkpoint rated on the panel
 with and without search.
 
+*Done (Nov 28): gate met.* 598 rounds, 76,544 games, 10,077,402 positions (Step 18: 136 / 17,408 /
+2,323,726), 19.32 GPU-h. (A stray `runpodctl stop` in the wrong tmux window stopped the pod at
+r589 / 19.03 GPU-h; it resumed from the saved round.) Final r598 on the panel: **709** [687, 731]
+/ **868** [830, 913]. Readout:
+
+| CNN RL from SFT pass 1 | positions | no search | with search |
+|---|---|---|---|
+| 1 core, r75 (10.17 GPU-h) | ~1.3M | 731 | 886 |
+| 5 cores, r315 (10.29 GPU-h) | ~5.3M | 716 | 863 |
+| 1 core, r136 (19.33 GPU-h, Step 18) | 2.3M | 698 | 859 |
+| **5 cores, r598 (19.32 GPU-h)** | **10.1M** | **709** | **868** |
+| CNN SFT pass 2 (reference) | | 742 | 890 |
+
+~4.3× the self-play bought nothing: r598 vs. Step 18 r136 +11 / +9 (noise); vs. pass 2 −33 (~1.5σ)
+/ −22 (~0.7σ): not distinguishable, not better; vs. its start +47 / +85. Every CNN RL checkpoint
+from SFT pass 1 sits in one band (~700–730 / ~860–890): RL adds its gain early (by ~1M positions)
+and then plateaus at about pass 2's level. Since volume didn't move it, the cap is likely the
+network's capacity or the 50-simulation search as a teacher (not tested). GPU utilization: a
+live `nvidia-smi` log over the last hour of training averaged **47.5%** (benchmark round 47.9%),
+which also validates the replay method (Step 11 support).
+
 ### Deferred
 
 - **Step 8 — 2×2 sweep** (mask × representation), deferred since Oct 17.
@@ -929,10 +958,12 @@ with and without search.
     run from a notebook cell on a restarted L4 pod (~30 min, ~$0.30). *Output:* one line per
     row in Sec 4.0 (no new results file).
   - *Status (Nov 28):* measured AlphaZero from scratch **3.4%**, CNN RL from SFT (1 process)
-    **4.4%**, and Step 19's benchmark round at 5 processes 47.9%. Pending: LLM SFT 500k and
-    self-play LLM (the first try failed: an arm's memory wasn't freed after an error; fixed),
-    re-run with `ARMS=sft500,selfplay_llm` on the second pod after notebook 14. LLM RL run 4
-    dropped (Derek, Nov 28: not part of the comparison).
+    **4.4%** (a second measurement of the same round gave 1.8%: quoted as ~3.5%), self-play LLM
+    **98.5%** self-play / **99.2%** updates (slice check 0.93), Step 19 at 5 processes **47.9%**
+    (benchmark round) and **47.5%** (live log of the real run's last hour). LLM SFT 500k: two
+    attempts failed on replay bugs (fixed in `eval/gpu_util.py`); **credibly assumed ~97%** (same
+    training code and batch as the self-play LLM's updates, pre-tokenized data; Derek, Nov 28).
+    LLM RL run 4 dropped (Derek, Nov 28: not part of the comparison).
 
 ### The project's goals (Derek, Nov 26) and the research questions behind them
 
@@ -944,8 +975,9 @@ with and without search.
    890 with (passes 1 and 2), at 0.003–0.008 GPU-h (Step 14b).*
 3. **Power of RL:** does learning from game results improve on an SFT start, at equal
    compute (Q4)? *LLM: no (plain RL flat; self-play with search lost to more SFT, Step 17).
-   CNN: yes vs. its start (+36 / +76 without / with search), but more SFT matched or beat it
-   (Step 18); AlphaZero's GPU-h were mostly idle GPU (Step 18 caveat).*
+   CNN: yes vs. its start (+47 to +69 / +80 to +103), climbing early and then plateauing at
+   about pass 2's level; ~4× the self-play didn't raise it (Steps 18, 19). At equal RL compute
+   after pass 1 (10.3 GPU-h): CNN +54 to +69 / +80 to +103 vs. LLM −48 / ~0.*
 
 Plus Q1, architecture: CNN vs. LLM on identical data and compute (Step 14b vs. 14a, Step 18 vs.
 17), on Elo vs. GPU-hours.

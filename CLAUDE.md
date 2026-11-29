@@ -165,6 +165,10 @@ Rules:
     Logs: self-play LLM trained on 24,937 positions in 4 rounds vs. CNN RL 2,323,726 in 136.
     Derek (Nov 28): the equal-RL-compute point uses Step 19 (5 cores), checkpoint nearest 10.33
     GPU-h (notebook 14 `RUN` default), rated after Step 19's evals (~9 pm); Step 18's is secondary.
+  - Nov 28 (night): Step 19 done, gate met: r598 (598 rounds, 10.1M positions) 709 / 868; r315
+    (10.29 GPU-h) 716 / 863; Step 18 r75 (10.17) 731 / 886. CNN RL plateaus near pass 2 (742 /
+    890); 4x self-play didn't move it. Live GPU log 47.5% (benchmark 47.9%). LLM SFT utilization
+    credibly assumed ~97%. Next: merge `step-19-parallel-selfplay` into `main`; Step 11.
 
 ## How code runs (one source of truth per thing)
 
