@@ -174,7 +174,10 @@ Rules:
     `step-14c-cnn-sft-passes`.
   - Nov 29: Step 14c done, gate met: pass 4 802 / 1023, pass 6 846 / 1070 (val loss still falling;
     passes 1-2 reproduce 14b) -- SFT climbs well past the CNN RL plateau, so the plateau is the RL,
-    not the network. Step 20 launched 1 pm Nov 29. Step 20 (Derek): CNN RL
+    not the network. Step 20 launched 1 pm Nov 29.
+  - Nov 29 (night): Step 20 done, gate met: RL from pass 6 fell 846 -> 764 (+2h) -> 731 (+4h) ->
+    709 (+8h) without search, 1070 -> 923 with: the recipe pulls any start to ~710 (same as from
+    pass 1). Next: merge into `main`; Step 11. Step 20 (Derek): CNN RL
     from pass 6, 8 GPU-h of RL, 5 workers, Step 19 settings; evals at +2/+4 (no search) and final
     (+/- search). Notebook 16, branch `step-20-cnn-rl-from-p6`.
 

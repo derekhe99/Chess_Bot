@@ -260,7 +260,7 @@ and always runs last. A renumbering in running order was considered and not done
 | 3b | ~~**Second pod (Derek Nov 28)**~~ — done Nov 28 (Step 18 r75 rated; self-play LLM utilization measured; LLM SFT utilization failed twice, now credibly assumed ~97%): Step 18 checkpoint nearest 10.33 GPU-h ± search (notebook 14, `RUN=az_b6c64_s0_cnnsft_p1`) → GPU utilization of LLM SFT 500k + self-play LLM (notebook 12, `ARMS`) | second L4 pod, own clone | done before ~7 pm | ~2 h, ~$1.20 |
 | 3c | ~~**After Step 19's evals**~~ — done Nov 28 (r315 rated): Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
 | 3d | ~~**Step 14c: CNN SFT to 6 passes, rate passes 4 and 6 ± search**~~ — done Nov 29, gate met (Derek Nov 28): is the RL plateau the network or the RL? | one L4 pod | Step 14c gate | < 1 h, ~$0.60 |
-| 3e | **Step 20: CNN RL from CNN SFT pass 6, 8 GPU-h, 5 workers** (Derek Nov 29): does RL do better from a better base? | one L4 pod | Step 20 gate | ~8.5 h, ~$5.50 |
+| 3e | ~~**Step 20: CNN RL from CNN SFT pass 6, 8 GPU-h, 5 workers**~~ — done Nov 29, gate met (Derek Nov 29): does RL do better from a better base? | one L4 pod | Step 20 gate | ~8.5 h, ~$5.50 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -673,6 +673,26 @@ pretrained model goes nowhere.) *Branch:* `step-20-cnn-rl-from-p6`, cut from
 *Gate:* trained to pass 6's hours + 8 GPU-h; +2 and +4 rated without search, final rated with
 and without search.
 
+*Done (Nov 29): gate met.* Run `az_b6c64_s0_cnnsft_p6_par5`, 233 rounds. On the panel (120 games each):
+
+| CNN RL from CNN SFT pass 6 | RL GPU-h | no search | with search |
+|---|---|---|---|
+| start: SFT pass 6 | 0 | 846 [802, 899] | 1070 [999, 1156] |
+| r60 | ~+2 | 764 [731, 794] | — |
+| r120 | ~+4 | 731 [702, 764] | — |
+| **r233 (final)** | **+8** | **709** [684, 735] | **923** [877, 981] |
+| for reference: RL from pass 1, Step 19 r598 | +19.3 | 709 | 868 |
+
+**Outcome (b): RL pulled the stronger network down**, −137 without search and −147 with (CIs far
+apart), falling steadily, and without search it lands **exactly on the plateau RL reached from
+pass 1 (709)**. So this recipe has a fixed level (~710 without search) that it drives any start
+toward: up from pass 1 (662), down from pass 6 (846). The self-play LLM did the same (735 → 687).
+Likely mechanism (not tested): the recipe's own training signal (a 50-simulation search led by the
+network, Dirichlet noise and visit-count sampling in the opening, game-result value targets at
+learning rate 1e-3, with no Stockfish labels left in training) is weaker than the Stockfish
+labels the network learned from, so it overwrites them. With search the final model stays above
+the old plateau (923 vs. ~860–890), a residue of the better start.
+
 ### Step 15 — Search at play time on the imitation networks
 
 *Serves:* Q3 (what search adds, by architecture). Absorbs the LLM + MCTS arm's option A
@@ -1041,9 +1061,10 @@ which also validates the replay method (Step 11 support).
    14c).*
 3. **Power of RL:** does learning from game results improve on an SFT start, at equal
    compute (Q4)? *LLM: no (plain RL flat; self-play with search lost to more SFT, Step 17).
-   CNN: yes vs. its start (+47 to +69 / +80 to +103), climbing early and then plateauing at
-   about pass 2's level; ~4× the self-play didn't raise it (Steps 18, 19). At equal RL compute
-   after pass 1 (10.3 GPU-h): CNN +54 to +69 / +80 to +103 vs. LLM −48 / ~0.*
+   CNN: from a weak start, yes (+47 to +69 / +80 to +103 from pass 1); from a strong start, no
+   (−137 / −147 from pass 6). The recipe drives the network to a fixed level (~710 without search)
+   from either side, while SFT on the same network reaches 846 / 1070 (Steps 14c, 18, 19, 20). At
+   equal RL compute after pass 1 (10.3 GPU-h): CNN +54 to +69 / +80 to +103 vs. LLM −48 / ~0.*
 
 Plus Q1, architecture: CNN vs. LLM on identical data and compute (Step 14b vs. 14a, Step 18 vs.
 17), on Elo vs. GPU-hours.
