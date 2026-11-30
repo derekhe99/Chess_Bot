@@ -332,3 +332,30 @@ def test_search_and_no_search_rate_into_separate_rows(tmp_path):
     assert rows["az_b1c8_s0@r2"]["train_gpu_hours"] == rows["az_b1c8_s0_nosearch@r2"]["train_gpu_hours"]
     runs, _, _ = elo_points(tmp_path / "results.csv")
     assert set(runs) == {"alphazero/az_b1c8_s0", "alphazero/az_b1c8_s0_nosearch"}   # two series, same x
+
+
+# ------------------------------------------------ Step 21 (a): value-sign check ----
+
+def test_value_targets_are_from_the_side_to_move():
+    """A game Black won (fool's mate): Black-to-move positions get value 1, White-to-move get 0."""
+    from search.selfplay import MoveRecord, SelfPlayGame
+    from train.az_train import game_examples
+    board, records = chess.Board(), []
+    for mv in ["f2f3", "e7e5", "g2g4", "d8h4"]:
+        records.append(MoveRecord(board.fen(), mv, board.turn == chess.WHITE, {"visits": {mv: 1.0}}))
+        board.push_uci(mv)
+    assert board.is_checkmate()
+    game = SelfPlayGame(records, [], 0.0, "checkmate", 4, board.fen())
+    _, _, probs, value = game_examples([game])
+    assert value.tolist() == [0.0, 1.0, 0.0, 1.0]           # White, Black, White, Black to move
+    assert all(abs(float(p.sum()) - 1.0) < 1e-3 for p in probs)   # each target puts its mass on the played move
+
+
+def test_selfplay_records_mover_matches_the_position():
+    """Every recorded move's ``white`` flag is the side to move in its FEN (else values would flip)."""
+    torch.manual_seed(0)
+    net = AZNet(NetConfig(blocks=1, channels=8)).eval()
+    games = play_games(AZEvaluator(net, "cpu"), 2, MCTSConfig(simulations=3), max_plies=16, seed=1)
+    for g in games:
+        for r in g.moves:
+            assert r.white == (chess.Board(r.fen).turn == chess.WHITE)

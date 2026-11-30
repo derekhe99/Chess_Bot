@@ -261,6 +261,7 @@ and always runs last. A renumbering in running order was considered and not done
 | 3c | ~~**After Step 19's evals**~~ — done Nov 28 (r315 rated): Step 19 checkpoint nearest 10.33 GPU-h ± search (notebook 14, default `RUN`): the CNN at the self-play LLM's incremental RL compute | second L4 pod, restarted | rows in `results.csv` | ~1–1.5 h, ~$0.80 |
 | 3d | ~~**Step 14c: CNN SFT to 6 passes, rate passes 4 and 6 ± search**~~ — done Nov 29, gate met (Derek Nov 28): is the RL plateau the network or the RL? | one L4 pod | Step 14c gate | < 1 h, ~$0.60 |
 | 3e | ~~**Step 20: CNN RL from CNN SFT pass 6, 8 GPU-h, 5 workers**~~ — done Nov 29, gate met (Derek Nov 29): does RL do better from a better base? | one L4 pod | Step 20 gate | ~8.5 h, ~$5.50 |
+| 3f | **Step 21: RL diagnostics** (Derek Nov 29): value-sign test, Stockfish-validation scores, teacher-vs-student search check, self-play vs. panel draws, 9-player round-robin | one L4 pod | Step 21 gate | ~1.5 h, ~$1 |
 | 4 | **Step 11:** final analysis + slides | laptop | slides | 0 |
 
 Dropped (Derek, Nov 26): a 50k CNN SFT run, a ~2M dataset, more re-rates of old curve
@@ -692,6 +693,36 @@ network, Dirichlet noise and visit-count sampling in the opening, game-result va
 learning rate 1e-3, with no Stockfish labels left in training) is weaker than the Stockfish
 labels the network learned from, so it overwrites them. With search the final model stays above
 the old plateau (923 vs. ~860–890), a residue of the better start.
+
+### Step 21 — RL diagnostics: why does every CNN RL run end near ~710? (added Nov 29, Derek)
+
+*Serves:* goal 3 (power of RL): before claiming "the recipe has a fixed level", rule out a bug and a
+rating artefact. Every CNN RL run from SFT ends at ~700–730 without search, up from pass 1 (662) and
+down from pass 6 (846) (Steps 18–20). *Branch:* `step-21-rl-diagnostics`, cut from `main`.
+
+- **(a) Bug check, value sign:** a unit test that `game_examples` stores each position's value
+  from the side to move (a game White won: 1 for White-to-move positions, 0 for Black's).
+- **(b) Is RL overwriting the Stockfish knowledge?** Every CNN checkpoint (SFT passes 1, 2, 6; RL
+  r75, r136, r315, r598, r233; AlphaZero r109) scored on the fixed Stockfish validation split:
+  move loss, value loss, top-1. Rising move loss as Elo falls = RL replacing a stronger signal.
+- **(c) Is the teacher weaker than the student?** On 300 validation positions, for the starts and
+  ends of the RL runs (SFT pass 1 and 6; RL r598 and r233): agreement with Stockfish's best move of
+  the raw policy, of the **noisy 50-simulation** visit distribution (the training target), and of
+  noise-free 50 / 200 / 800-simulation searches; plus how far the noisy 50-sim target is from the
+  network's own prior (KL). A target that agrees with Stockfish less than the raw policy does, or a
+  target ≈ the prior, would explain the fixed level, and show how many simulations a fix needs.
+- **(d) Self-play vs. panel games:** draw and repetition rates in self-play (logs, first vs. last
+  rounds) vs. in the same models' panel games (the self-play-equilibrium check).
+- **(e) Round-robin tournament, no search:** CNN SFT pass 1 and pass 6; CNN RL r75, r136, r315,
+  r598, r233; AlphaZero r109; self-play LLM r4. 9 players, 36 pairs × 20 games, colours swapped,
+  shared random openings (no-search players are deterministic). Reported: each pair's score, the
+  panel-predicted vs. observed gap (Step 12f consistency check), and ratings fitted on the
+  tournament games alone (anchored at pass 1 = 662). Tests whether the panel can't separate the
+  ~710 models. Games go to `games.csv` as kind `h2h`, match `rl_round`.
+- **Code:** `tests/test_az.py` (value-sign test), notebook 17 (stages b–e). **Cost:** ~1.5 h of
+  L4, ~$1.
+
+*Gate:* the unit test passes; (b)–(e) reported.
 
 ### Step 15 — Search at play time on the imitation networks
 

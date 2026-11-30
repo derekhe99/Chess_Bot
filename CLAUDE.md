@@ -177,7 +177,11 @@ Rules:
     not the network. Step 20 launched 1 pm Nov 29.
   - Nov 29 (night): Step 20 done, gate met: RL from pass 6 fell 846 -> 764 (+2h) -> 731 (+4h) ->
     709 (+8h) without search, 1070 -> 923 with: the recipe pulls any start to ~710 (same as from
-    pass 1). Next: merge into `main`; Step 11. Step 20 (Derek): CNN RL
+    pass 1). Next: merge into `main`; Step 11.
+  - Nov 29 (Derek): Step 21 = RL diagnostics before claiming the ~710 fixed level: value-sign unit
+    test, Stockfish-validation scores of every CNN checkpoint, teacher-vs-student search check
+    (noisy 50-sim target vs. raw policy vs. 50/200/800 sims), self-play vs. panel draws, 9-player
+    no-search round-robin. Notebook 17, branch `step-21-rl-diagnostics`. Step 20 (Derek): CNN RL
     from pass 6, 8 GPU-h of RL, 5 workers, Step 19 settings; evals at +2/+4 (no search) and final
     (+/- search). Notebook 16, branch `step-20-cnn-rl-from-p6`.
 
